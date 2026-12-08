@@ -18,14 +18,16 @@
   "knownConstraints": [
     "本机 git push 被系统层 SIGKILL（域控 xier-inc.com + 企业管控），push --dry-run 也杀，与 GitHub 无关",
     "GitHub 连接器只有读权限，create_repository / create_or_update_file / push_files 均报 403（2026-12-08 19:20 复查 create_or_update_file 仍为 403；读接口 get_file_contents/list_commits/list_branches/get_me 正常）",
-    "远端仓库 yhui1989/sdd-demo 当前为空：无分支、无提交，本地 main 有 1 个初始提交 68c07c6，尚未同步",
-    "上传代码走 scripts/push-via-api.sh（curl + GitHub Contents API，需在系统终端用 GITHUB_TOKEN 执行）"
+    "首次同步已于 2026-12-08 19:26 完成：远端 main 分支已建，逐文件上传提交",
+    "上传代码走 scripts/push-via-api.sh（curl + GitHub Contents API，需在系统终端用 GITHUB_TOKEN 执行）",
+    "Git 不跟踪空目录：docs/ src/ tests/ 已补 .gitkeep，否则 clone 后 sdd-init.sh 第 4 步会报缺少目录",
+    "push-via-api.sh 原先被脚本自身排除上传，已移除该排除项，需再同步一次才会进仓库"
   ],
   "validation": {
-    "lastCheckedAt": "2026-12-08T19:20:00+08:00",
-    "local": "骨架目录、8 个 sdd-* 命令、9 个 speckit.* 命令、5 个模板、6 个官方脚本、3 个自建脚本齐备；本地 main 有初始提交",
-    "remote": "空仓库；连接器读可用、写 403",
-    "blocked": "git push 被系统 SIGKILL；连接器写 403；需 PAT + API 脚本在系统终端完成首次同步"
+    "lastCheckedAt": "2026-12-08T19:28:00+08:00",
+    "local": "骨架目录、8 个 sdd-* 命令、9 个 speckit.* 命令、5 个模板、6 个官方脚本、3 个自建脚本齐备；本地 main 有初始提交；已补 3 个 .gitkeep",
+    "remote": "main 分支存在，HEAD d9b4352；.codebuddy/.specify/.workbuddy/scripts/specs/README/.gitignore 均已上传；docs/src/tests 与 push-via-api.sh 待补同步",
+    "blocked": "git push 被系统 SIGKILL；连接器写 403；补同步仍需用户在本机终端执行 API 脚本"
   },
   "createdAt": "2026-12-08T19:05:00+08:00"
 }
