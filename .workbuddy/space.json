@@ -21,13 +21,13 @@
     "首次同步已于 2026-12-08 19:26 完成：远端 main 分支已建，逐文件上传提交",
     "上传代码走 scripts/push-via-api.sh（curl + GitHub Contents API，需在系统终端用 GITHUB_TOKEN 执行）",
     "Git 不跟踪空目录：docs/ src/ tests/ 已补 .gitkeep，否则 clone 后 sdd-init.sh 第 4 步会报缺少目录",
-    "push-via-api.sh 原先被脚本自身排除上传，已移除该排除项，需再同步一次才会进仓库"
+    "push-via-api.sh 原先被脚本自身排除上传，已移除该排除项，19:30 补同步后已进仓库"
   ],
   "validation": {
-    "lastCheckedAt": "2026-12-08T19:28:00+08:00",
-    "local": "骨架目录、8 个 sdd-* 命令、9 个 speckit.* 命令、5 个模板、6 个官方脚本、3 个自建脚本齐备；本地 main 有初始提交；已补 3 个 .gitkeep",
-    "remote": "main 分支存在，HEAD d9b4352；.codebuddy/.specify/.workbuddy/scripts/specs/README/.gitignore 均已上传；docs/src/tests 与 push-via-api.sh 待补同步",
-    "blocked": "git push 被系统 SIGKILL；连接器写 403；补同步仍需用户在本机终端执行 API 脚本"
+    "lastCheckedAt": "2026-12-08T19:31:00+08:00",
+    "local": "骨架目录、8 个 sdd-* 命令、9 个 speckit.* 命令、5 个模板、6 个官方脚本、3 个自建脚本、3 个 .gitkeep 齐备",
+    "remote": "已完全同步：main 分支 HEAD bc8451b；.codebuddy/.specify/.workbuddy/scripts/specs/docs/src/tests/README/.gitignore 全部到位，17 个命令与 push-via-api.sh 均在线",
+    "blocked": "git push 仍被系统 SIGKILL；连接器写仍 403；后续同步继续走 API 脚本（系统终端 + PAT）"
   },
   "createdAt": "2026-12-08T19:05:00+08:00"
 }
