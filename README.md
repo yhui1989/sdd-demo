@@ -50,7 +50,11 @@ bash scripts/sdd-ship.sh 001 "specify 用户注册规格" --push
 cd /Users/hui.yh/WorkBuddy/2026-12-08-15-49-00/sdd-demo
 GITHUB_TOKEN=github_pat_xxx bash scripts/push-via-api.sh
 ```
-远端仓库现为空仓库；脚本会按文件逐条提交到 `main`。发 PR 请到 GitHub 网页操作。
+脚本会按文件逐条提交到 `main`。也可只同步指定文件（路径相对仓库根）：
+```bash
+GITHUB_TOKEN=github_pat_xxx bash scripts/push-via-api.sh README.md docs/.gitkeep
+```
+发 PR 请到 GitHub 网页操作。
 
 ## 关键铁律
 1. `spec.md` 是唯一事实源：冲突先改规格，再改代码。
