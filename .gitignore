@@ -1,0 +1,32 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+*.egg-info/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# 环境变量与密钥（绝不允许提交）
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+
+# 本地 IDE
+.vscode/
+.idea/
+.DS_Store
+
+# 测试缓存
+.pytest_cache/
+.coverage
+htmlcov/
+
+# SDD 测试标记（本地生成，不入库；ship 脚本依赖它）
+tests/.last-passed
+
+# 日志
+*.log
