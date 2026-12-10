@@ -1,0 +1,52 @@
+/**
+ * 全局基础样式。只引用 tokens.css 变量，不写裸色值/字号（ui-design-contract U-1/U-2）。
+ */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+a {
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+/* U-2 布局：移动优先，PC 内容居中限宽 */
+.app-container {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .app-container {
+    max-width: 960px;
+  }
+  .app-container--form {
+    max-width: 480px;
+  }
+}
+
+/* U-5 可访问性：键盘焦点轮廓 */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
