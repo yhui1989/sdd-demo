@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 用 GitHub Contents API 逐文件上传，绕开 git push（本机 git push 被 SIGKILL）
 # 用法：在 macOS 系统终端（非 WorkBuddy 内置终端）运行：
-#   GITHUB_TOKEN=github_pat_xxx bash scripts/push-via-api.sh                      # 全量同步
-#   GITHUB_TOKEN=github_pat_xxx bash scripts/push-via-api.sh path/a.md path/b.md  # 只同步指定文件
+#   export GITHUB_TOKEN=github_pat_xxx                  # 本次终端会话只需设置一次
+#   bash scripts/push-via-api.sh                       # 全量同步
+#   bash scripts/push-via-api.sh path/a.md path/b.md   # 只同步指定文件
 # PAT 不会写进任何文件；首次运行后建议: git config --global credential.helper osxkeychain
 
 set -uo pipefail
@@ -79,5 +80,5 @@ done <<< "$files"
 
 echo ""
 echo "===== 完成 ====="
-echo "总计 $count 个文件：成功 $ok，失败 $fail"
+echo "总计 ${count} 个文件: 成功 ${ok}, 失败 ${fail}"
 echo "验证：https://github.com/${OWNER}/${REPO}"
