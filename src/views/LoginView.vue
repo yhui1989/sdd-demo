@@ -19,6 +19,10 @@ const pageError = ref('')
 onMounted(() => {
   const err = route.query.err
   if (typeof err === 'string') pageError.value = err
+  // 从"找回账号"引导页跳来：自动选中验证码 tab，展示提示文案
+  if (route.query.mode === 'code') mode.value = 'code'
+  const notice = route.query.notice
+  if (typeof notice === 'string') pageError.value = notice
 })
 
 /** 登录成功后统一收尾：黑名单拦截 → 更新登录时间 → 进主页 */
@@ -69,6 +73,7 @@ async function wechatLogin() {
         v-model="state.phone"
         label="手机号"
         name="phone"
+        autocomplete="tel"
         inputmode="numeric"
         :error="state.phoneError"
         placeholder="请输入手机号"
@@ -81,6 +86,7 @@ async function wechatLogin() {
             v-model="state.code"
             label="验证码"
             name="code"
+            autocomplete="one-time-code"
             inputmode="numeric"
             placeholder="请输入验证码"
           />
@@ -99,6 +105,7 @@ async function wechatLogin() {
           v-model="state.password"
           label="密码"
           name="password"
+          autocomplete="current-password"
           type="password"
           placeholder="请输入密码"
         />
