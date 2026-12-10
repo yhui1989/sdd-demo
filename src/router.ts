@@ -9,6 +9,8 @@ const routes = [
   { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { public: true } },
   { path: '/register', name: 'register', component: () => import('./views/RegisterView.vue'), meta: { public: true } },
   { path: '/forgot', name: 'forgot', component: () => import('./views/ForgotView.vue'), meta: { public: true } },
+  // 微信授权补全/确认页（v1.5）：回调后无会话，故为 public；靠 sessionStorage 暂存身份
+  { path: '/wechat-bind', name: 'wechatBind', component: () => import('./views/WechatBindView.vue'), meta: { public: true } },
   { path: '/', name: 'home', component: () => import('./views/HomeView.vue') },
   { path: '/me', name: 'me', component: () => import('./views/MeView.vue') },
   { path: '/admin/users', name: 'adminUsers', component: () => import('./views/admin/UsersView.vue') },
