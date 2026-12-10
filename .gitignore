@@ -24,6 +24,9 @@ id_rsa*
 .pytest_cache/
 .coverage
 htmlcov/
+test-results/
+playwright-report/
+blob-report/
 
 # SDD 测试标记（本地生成，不入库；ship 脚本依赖它）
 tests/.last-passed
