@@ -1,51 +1,23 @@
 /**
- * 邮箱绑定（auth-contract C-1 邮箱绑定段 / FR-001/014）。
- * 铁律：邮箱须经 Email OTP 验证后才写入 user_profiles.email，未验证不落库。
- * 发送与校验分离，challenge 存在闭包内，重试错误验证码不重发。
+ * 邮箱资料绑定（auth-contract C-1 email 段 / FR-014）。
+ *
+ * 【平台边界 · 2026-12-10 修订】邮箱在 WorkBuddy Cloud Auth 里是与手机号平级的
+ * 独立登录标识，且平台不开放"给已有账号挂第二个标识"（account linking）。
+ * 若沿用 sendOtp({email}) + verifyOtp({email})，未注册的邮箱会被平台当成新账号
+ * 注册，产生一个手机号为空的第二个用户——这违背"手机号是唯一账号身份"。
+ *
+ * 因此邮箱降级为 user_profiles 里的普通业务资料字段：
+ * - 只做格式校验，不再发 OTP、不触发任何 auth 标识注册；
+ * - 不参与登录、不用于找回密码（平台仅支持邮箱找回，且那需要邮箱是 auth 标识）；
+ * - 找回密码改由"短信验证码登录"兜底（见 ForgotView）。
  */
-import { getClient } from '../../lib/cloud'
-import { mapError } from '../../lib/errors'
 import { isValidEmail } from './logic'
+import { upsertProfile } from './useProfile'
 
-interface PendingEmail {
-  email: string
-  verificationId: string
-  isExistingUser: boolean
-}
-
-export function useEmailBind() {
-  let pending: PendingEmail | null = null
-
-  /** 获取/重发邮箱验证码 */
-  async function sendEmailCode(email: string): Promise<{ ok: boolean; error?: string }> {
-    if (!isValidEmail(email)) return { ok: false, error: '请输入正确的邮箱地址' }
-    const cloud = getClient()
-    const sent = await cloud.auth.sendOtp({ email })
-    if (sent.error) return { ok: false, error: mapError(sent.error) }
-    pending = {
-      email,
-      verificationId: sent.data.verificationId,
-      isExistingUser: sent.data.isExistingUser,
-    }
-    return { ok: true }
-  }
-
-  /** 校验邮箱验证码；通过后再由调用方把 email 写入 profile */
-  async function verifyEmailCode(email: string, token: string): Promise<{ ok: boolean; error?: string }> {
-    if (!pending || pending.email !== email) {
-      return { ok: false, error: '请先获取当前邮箱的验证码' }
-    }
-    const cloud = getClient()
-    const completed = await cloud.auth.verifyOtp({
-      email: pending.email,
-      verificationId: pending.verificationId,
-      isExistingUser: pending.isExistingUser,
-      token,
-    })
-    if (completed.error) return { ok: false, error: mapError(completed.error) }
-    pending = null
-    return { ok: true }
-  }
-
-  return { sendEmailCode, verifyEmailCode }
+/** 把邮箱作为资料字段写入当前登录账号的 user_profiles */
+export async function bindEmailAsProfile(email: string): Promise<{ ok: boolean; error?: string }> {
+  if (!isValidEmail(email)) return { ok: false, error: '请输入正确的邮箱地址' }
+  const written = await upsertProfile({ email })
+  if (!written.ok) return { ok: false, error: written.error ?? '邮箱保存失败' }
+  return { ok: true }
 }
