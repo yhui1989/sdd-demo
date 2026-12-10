@@ -26,9 +26,18 @@ async function loadProfile() {
   loading.value = true
   loadError.value = ''
   const cloud = getClient()
+  // 管理员视角下 RLS 放行全部行，必须按 user_id 锁定自己，否则 maybeSingle 命中多行报 PGRST116；
+  // 该查询同时决定"切换到管理端"按钮的可见性，查询失败会连带导致双身份切换入口消失（FR-013）
+  const { data: session, error: sessionError } = await cloud.auth.getSession()
+  if (sessionError || !session) {
+    loadError.value = '登录状态已失效，请重新登录'
+    loading.value = false
+    return
+  }
   const { data, error } = await cloud.database
     .from('user_profiles')
     .select('is_admin')
+    .eq('user_id', session.user.id)
     .maybeSingle()
   if (error) {
     loadError.value = mapError(error)
