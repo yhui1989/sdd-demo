@@ -1,17 +1,17 @@
 <script setup lang="ts">
 /** 我的页面（FR-014）：设置/修改密码 + 绑定邮箱 + 头像昵称展示。 */
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import BaseInput from '../components/BaseInput.vue'
 import BaseButton from '../components/BaseButton.vue'
 import StateView from '../components/StateView.vue'
 import { getClient } from '../lib/cloud'
 import { mapError } from '../lib/errors'
 import { changePassword } from '../features/auth/usePassword'
-import { useEmailBind } from '../features/auth/useEmailBind'
-import { upsertProfile } from '../features/auth/useProfile'
+import { bindEmailAsProfile } from '../features/auth/useEmailBind'
 
 const cloud = getClient()
-const emailBind = useEmailBind()
+const router = useRouter()
 const loading = ref(true)
 const loadError = ref('')
 const hasPassword = ref(false)
@@ -26,7 +26,6 @@ const passwordError = ref('')
 const passwordNotice = ref('')
 
 const bindEmail = ref('')
-const bindCode = ref('')
 const bindError = ref('')
 const bindNotice = ref('')
 
@@ -37,9 +36,17 @@ onMounted(async () => {
 async function loadProfile() {
   loading.value = true
   loadError.value = ''
+  // 管理员视角下 RLS 放行全部行，必须按 user_id 锁定自己，否则 maybeSingle 命中多行报 PGRST116
+  const { data: session, error: sessionError } = await cloud.auth.getSession()
+  if (sessionError || !session) {
+    loadError.value = '登录状态已失效，请重新登录'
+    loading.value = false
+    return
+  }
   const { data, error } = await cloud.database
     .from('user_profiles')
     .select('has_password, nickname, avatar_url, email')
+    .eq('user_id', session.user.id)
     .maybeSingle()
   if (error) {
     loadError.value = mapError(error)
@@ -68,28 +75,24 @@ async function submitPassword() {
   newPassword.value = ''
 }
 
-async function sendBindCode() {
-  bindError.value = ''
-  const result = await emailBind.sendEmailCode(bindEmail.value)
-  if (!result.ok) bindError.value = result.error ?? '验证码发送失败'
-}
-
 async function submitBind() {
   bindError.value = ''
   bindNotice.value = ''
-  const verified = await emailBind.verifyEmailCode(bindEmail.value, bindCode.value)
-  if (!verified.ok) {
-    bindError.value = verified.error ?? '邮箱验证失败'
+  // 邮箱只是资料字段：不发 OTP、不建账号、不参与登录与找回。
+  const result = await bindEmailAsProfile(bindEmail.value.trim())
+  if (!result.ok) {
+    bindError.value = result.error ?? '邮箱保存失败'
     return
   }
-  const written = await upsertProfile({ email: bindEmail.value })
-  if (!written.ok) {
-    bindError.value = written.error ?? '邮箱保存失败'
-    return
-  }
-  email.value = bindEmail.value
+  email.value = bindEmail.value.trim()
   emailBound.value = true
-  bindNotice.value = '邮箱已绑定'
+  bindNotice.value = '邮箱已保存'
+}
+
+/** 退出登录：SDK signOut 触发 SIGNED_OUT，由 main.ts 的 watchSignOut 统一跳登录页 */
+async function logout() {
+  await cloud.auth.signOut()
+  router.push('/login')
 }
 </script>
 
@@ -114,9 +117,10 @@ async function submitBind() {
           v-model="oldPassword"
           label="原密码"
           name="oldPassword"
+          autocomplete="current-password"
           type="password"
         />
-        <BaseInput v-model="newPassword" label="新密码" name="newPassword" type="password" placeholder="至少 8 位，含字母和数字" />
+        <BaseInput v-model="newPassword" label="新密码" name="newPassword" autocomplete="new-password" type="password" placeholder="至少 8 位，含字母和数字" />
         <p v-if="passwordError" class="me__error" role="alert">{{ passwordError }}</p>
         <p v-if="passwordNotice" class="me__notice" role="status">{{ passwordNotice }}</p>
         <BaseButton @click="submitPassword">{{ hasPassword ? '修改密码' : '设置密码' }}</BaseButton>
@@ -124,16 +128,12 @@ async function submitBind() {
 
       <section class="me__card">
         <h2 class="me__card-title">邮箱</h2>
-        <p class="me__desc">{{ emailBound ? `已绑定：${email}` : '未绑定邮箱，绑定后可用邮箱找回密码。' }}</p>
+        <p class="me__desc">{{ emailBound ? `已填写：${email}` : '选填，仅用于接收通知，不参与登录。忘记密码请用短信验证码登录。' }}</p>
         <template v-if="!emailBound">
-          <BaseInput v-model="bindEmail" label="邮箱" name="bindEmail" type="email" />
-          <div class="me__code-row">
-            <BaseInput v-model="bindCode" label="验证码" name="bindCode" inputmode="numeric" />
-            <BaseButton variant="default" class="me__code-btn" @click="sendBindCode">获取验证码</BaseButton>
-          </div>
+          <BaseInput v-model="bindEmail" label="邮箱" name="bindEmail" autocomplete="email" type="email" />
           <p v-if="bindError" class="me__error" role="alert">{{ bindError }}</p>
           <p v-if="bindNotice" class="me__notice" role="status">{{ bindNotice }}</p>
-          <BaseButton @click="submitBind">绑定邮箱</BaseButton>
+          <BaseButton @click="submitBind">保存邮箱</BaseButton>
         </template>
       </section>
 
@@ -141,6 +141,7 @@ async function submitBind() {
         <RouterLink to="/">返回主页</RouterLink>
         <RouterLink to="/notifications">通知</RouterLink>
       </nav>
+      <BaseButton variant="default" class="me__logout" @click="logout">退出登录</BaseButton>
     </template>
   </div>
 </template>
@@ -155,10 +156,8 @@ async function submitBind() {
 .me__avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
 .me__avatar--default { display: inline-flex; align-items: center; justify-content: center; background: var(--color-brand-soft); color: var(--color-brand); font-size: var(--font-size-subtitle); }
 .me__nickname { font-size: var(--font-size-body); }
-.me__code-row { display: flex; gap: var(--space-3); align-items: flex-end; }
-.me__code-row > :first-child { flex: 1; }
-.me__code-btn { width: auto; white-space: nowrap; margin-bottom: var(--space-4); }
 .me__error { color: var(--color-warn); font-size: var(--font-size-caption); margin: 0 0 var(--space-3); }
 .me__notice { color: var(--color-brand); font-size: var(--font-size-caption); margin: 0 0 var(--space-3); }
 .me__links { display: flex; gap: var(--space-6); margin-top: var(--space-6); font-size: var(--font-size-caption); }
+.me__logout { margin-top: var(--space-6); }
 </style>
