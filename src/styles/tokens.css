@@ -1,0 +1,50 @@
+/**
+ * 设计令牌 · 单一事实源（ui-design-contract.md U-1）
+ * 视觉基准：WeUI（微信官方）。所有组件只引用变量，禁止硬编码色值/字号。
+ */
+:root {
+  /* U-1.1 颜色 */
+  --color-brand: #07c160;
+  --color-brand-hover: #06ae56;
+  --color-brand-active: #059a4c;
+  --color-brand-soft: #b4ecce;
+  --color-link: #576b95;
+  --color-info: #10aeff;
+  --color-warn: #fa5151;
+  --color-text-primary: rgba(0, 0, 0, 0.9);
+  --color-text-secondary: rgba(0, 0, 0, 0.55);
+  --color-text-hint: rgba(0, 0, 0, 0.3);
+  --color-text-disabled: rgba(0, 0, 0, 0.2);
+  --color-divider: rgba(0, 0, 0, 0.1);
+  --color-bg-page: #ededed;
+  --color-bg-card: #ffffff;
+  --color-bg-subtle: #f7f7f7;
+  --color-bg-control: #f2f2f2;
+  --color-bg-control-active: #e6e6e6;
+
+  /* U-1.2 字体与字号 */
+  --font-family: system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+  --font-size-title: 22px;
+  --font-size-body: 17px;
+  --font-size-subtitle: 15px;
+  --font-size-caption: 14px;
+  --font-size-footnote: 12px;
+  --line-height-body: 1.6;
+  --line-height-tight: 1.4;
+
+  /* U-1.3 间距（4px 基准） */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* 圆角与控件尺寸 */
+  --radius-control: 4px;
+  --radius-panel: 12px;
+  --control-height-lg: 48px;
+  --control-height-md: 40px;
+  --control-height-sm: 32px;
+  --touch-target-min: 44px;
+}
