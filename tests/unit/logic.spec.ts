@@ -12,6 +12,7 @@ import {
   adminButtonLabel,
   isApplicationSubmitDisabled,
   isReviewSubmitDisabled,
+  wechatSubmitLabel,
 } from '../../src/features/auth/logic'
 import { mapError } from '../../src/lib/errors'
 
@@ -78,6 +79,21 @@ describe('按钮状态计算', () => {
   })
 })
 
+describe('微信补全页提交按钮文案（T-038）', () => {
+  it('confirm 流恒为确认登录，即使发码前 isExisting 仍为 false', () => {
+    expect(wechatSubmitLabel('confirm', false)).toBe('确认登录')
+  })
+  it('confirm 流发码后也不改写文案', () => {
+    expect(wechatSubmitLabel('confirm', true)).toBe('确认登录')
+  })
+  it('bind 流已注册手机号显示绑定并登录', () => {
+    expect(wechatSubmitLabel('bind', true)).toBe('绑定并登录')
+  })
+  it('bind 流未注册手机号显示完成注册', () => {
+    expect(wechatSubmitLabel('bind', false)).toBe('完成注册')
+  })
+})
+
 describe('申请与审核理由必填', () => {
   it('空理由禁用提交', () => {
     expect(isApplicationSubmitDisabled('   ')).toBe(true)
@@ -120,5 +136,26 @@ describe('错误码映射（C-10 八类）', () => {
   })
   it('未知错误给通用文案，不暴露内部细节', () => {
     expect(mapError({ kind: 'unknown' })).toBe('操作未完成，请重试')
+  })
+})
+
+describe('SDK 归一化错误映射（T-035）', () => {
+  it('SDK unauthenticated + 上游 code=invalid_grant → 验证码错误', () => {
+    expect(mapError({ kind: 'unauthenticated', code: 'invalid_grant', message: 'invalid code' })).toBe('验证码错误')
+  })
+  it('SDK unauthenticated + 上游 code=invalid_grant 且 message 含 expired → 验证码过期', () => {
+    expect(mapError({ kind: 'unauthenticated', code: 'invalid_grant', message: 'code expired' })).toBe('验证码已过期，请重新获取')
+  })
+  it('SDK rate-limited → 操作过于频繁', () => {
+    expect(mapError({ kind: 'rate-limited', message: 'too many requests' })).toBe('操作过于频繁，请稍后重试')
+  })
+  it('SDK network → 网络异常', () => {
+    expect(mapError({ kind: 'network' })).toBe('网络连接异常，请稍后重试')
+  })
+  it('SDK invalid-request 带上密码强度 message → 具体提示', () => {
+    expect(mapError({ kind: 'invalid-request', message: 'password too weak' })).toBe('密码不符合要求（至少 8 位，含字母和数字）')
+  })
+  it('兜底有上游 message 时展示真实原因，不再吞成通用文案', () => {
+    expect(mapError({ kind: 'unknown', message: '手机号被服务端拒绝' })).toBe('手机号被服务端拒绝')
   })
 })
