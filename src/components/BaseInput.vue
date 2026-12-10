@@ -7,6 +7,10 @@ defineProps<{
   placeholder?: string
   error?: string
   name?: string
+  /** 显式声明自动填充语义，避免浏览器把手机号/验证码/邮箱互相乱填 */
+  autocomplete?: string
+  /** 移动端软键盘类型，透传到 input（对齐 Vue InputHTMLAttributes 的联合类型） */
+  inputmode?: 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search'
 }>()
 defineEmits<{ 'update:modelValue': [value: string] }>()
 </script>
@@ -18,6 +22,8 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
       :id="name"
       :name="name"
       :type="type ?? 'text'"
+      :autocomplete="autocomplete ?? 'off'"
+      :inputmode="inputmode"
       :value="modelValue"
       :placeholder="placeholder"
       class="field__input"
