@@ -175,7 +175,8 @@ export type Database = {
       }
       find_by_wechat_subject: {
         Args: { subject: string }
-        Returns: Record<string, unknown>[]
+        // v1.5 安全收敛：只返回脱敏号/存在性，绝不返回整行含完整 phone
+        Returns: { wechat_subject: string | null; masked_phone: string | null; has_password: boolean | null }[]
       }
       upsert_profile: {
         Args: { patch: Record<string, unknown> }
