@@ -25,12 +25,15 @@ export function usePhoneAuth() {
     formError: '',
     loading: false,
     countdown: 0,
+    /** sendOtp 后由 SDK 返回：该手机号是否已注册。用于微信补全页决定走登录还是注册 */
+    isExistingUser: null as boolean | null,
   })
   let pending: PendingOtp | null = null
   let timer: ReturnType<typeof setInterval> | null = null
 
   function onPhoneInput() {
     state.phoneError = ''
+    state.isExistingUser = null // 换手机号，旧的注册状态作废
   }
 
   function startCountdown() {
@@ -65,6 +68,7 @@ export function usePhoneAuth() {
       verificationId: sent.data.verificationId,
       isExistingUser: sent.data.isExistingUser,
     }
+    state.isExistingUser = sent.data.isExistingUser
     startCountdown()
     return true
   }
