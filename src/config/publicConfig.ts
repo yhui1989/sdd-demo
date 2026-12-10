@@ -16,7 +16,7 @@ export interface PublicConfig {
 }
 
 export const publicConfig: PublicConfig = {
-  endpoint: 'https://user-auth-center-31487.app.workbuddy.host',
+  endpoint: 'https://user-auth-center-11565.app.workbuddy.host',
   oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
-  publishableKey: 'wbpk_DDGdEIlZy2Z6LGDEcMxlZN_uNqdnRbUnh953aEwTNS1R2GrJwSRxsQ0',
+  publishableKey: 'wbpk_uzSdOAeVmflLmRr1mj03UD_X7GIIlFL5zRxJpuAZ472OYnUpqErYxtt',
 }
