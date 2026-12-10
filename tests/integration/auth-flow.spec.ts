@@ -110,4 +110,44 @@ describe('OTP 调用序列', () => {
       expect.not.objectContaining({ password: expect.anything() }),
     )
   })
+
+  // v2.1：微信补全页靠 state.isExistingUser 决定已注册手机号走登录（绑定）还是新号走注册
+  it('sendOtp 后暴露 isExistingUser，换手机号时重置', async () => {
+    const mock = makeMock()
+    mock.auth.sendOtp = vi.fn(async () => ({
+      data: { verificationId: 'vid-1', isExistingUser: true },
+      error: null,
+    }))
+    setClientForTest(mock as never)
+    const auth = usePhoneAuth()
+    expect(auth.state.isExistingUser).toBeNull()
+
+    auth.state.phone = '18502228820'
+    await auth.sendCode()
+    expect(auth.state.isExistingUser).toBe(true) // 已注册手机号 → 页面显示"绑定并登录"、无需密码
+
+    auth.onPhoneInput() // 模拟用户改号
+    expect(auth.state.isExistingUser).toBeNull() // 旧注册状态作废，须重新发码
+  })
+
+  it('已注册手机号 login 模式：不带密码即可登录（微信绑定已有主账号）', async () => {
+    const mock = makeMock()
+    mock.auth.sendOtp = vi.fn(async () => ({
+      data: { verificationId: 'vid-1', isExistingUser: true },
+      error: null,
+    }))
+    setClientForTest(mock as never)
+    const auth = usePhoneAuth()
+    auth.state.phone = '18502228820'
+    await auth.sendCode()
+    const result = await auth.verifyCode('login')
+    expect(result.ok).toBe(true)
+    expect(result.isExistingUser).toBe(true)
+    expect(mock.auth.verifyOtp).toHaveBeenCalledWith(
+      expect.objectContaining({ isExistingUser: true, token: '' }),
+    )
+    expect(mock.auth.verifyOtp).toHaveBeenCalledWith(
+      expect.not.objectContaining({ password: expect.anything() }),
+    )
+  })
 })
