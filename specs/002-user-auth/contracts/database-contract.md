@@ -1,6 +1,6 @@
 # 接口契约 · Database 侧：002-user-auth
 
-编号：002 ｜ 对应规格：spec.md v1.0 ｜ 访问：`cloud.database`（PostgREST / supabase-js 风格）
+编号：002 ｜ 对应规格：spec.md v1.5 ｜ 访问：`cloud.database`（PostgREST / supabase-js 风格）
 
 > 客户端只通过 `cloud.database.from()/rpc()` 访问；不写 token/user_id（会话自动附带，`DEFAULT auth.uid()` 自动填）。建表/RLS/函数走 MCP 工具，应用代码不跑 DDL。**敏感列与特权写全部收口到 SECURITY DEFINER RPC，客户端不直接 select/update 敏感列。**
 
@@ -162,13 +162,40 @@ CREATE POLICY audit_select ON admin_audit_log FOR SELECT TO authenticated
 | `set_admin(target, new_value)` | 目标/布尔 | 管理员+非黑名单 | 幂等改 is_admin + 写审计；允许撤销自己 | 011 |
 | `update_last_login()` | 无 | 已登录 | 更新 last_login_at | 008/009 |
 | `check_blacklist()` | 无 | 已登录 | 返回当前用户是否被拉黑（供登录成功后进入应用前拦截，Q18） | 010 |
-| `find_by_wechat_subject(wechat_subject)` | 稳定标识 | 已登录 | 凭微信回调的稳定用户标识反查对应手机号，供微信登录带出（Q19；查不到转注册补全）；**不用昵称/头像反查**（可改、不稳定） | 006 |
+| `find_by_wechat_subject(subject)` | 稳定标识 | 已登录 | 凭微信回调的稳定用户标识反查用户，供微信登录带出（Q19；查不到转注册补全）；**不返回整行、不含完整 phone**——只返回 `wechat_subject` 与 `masked_phone`（前3后4）或存在性标识，守住"完整手机号不下发"红线；**不用昵称/头像反查**（可改、不稳定）。v1.5 收敛：原实现 `RETURNS SETOF user_profiles` 会经 SECURITY DEFINER 绕过列权限泄露完整手机号，必须改 | 006 |
 | `upsert_profile(patch jsonb)` | 白名单 jsonb | 已登录 | 仅允许键：`phone,nickname,avatar_url,avatar_source,email,has_password,wechat_profile_captured,wechat_subject`；**忽略并拒绝** `is_admin/is_blacklisted` 等敏感键 | 001/002/014 |
 | `my_notifications()` | 无 | 已登录+非黑名单 | 返回本人通知 | 012 |
 
 - 全部 `SECURITY DEFINER` + `REVOKE EXECUTE FROM PUBLIC` + `GRANT EXECUTE TO authenticated`；`SET search_path = public, pg_temp`。
 - 函数内一律以 `auth.uid()` 判定权限，不信任客户端传入的操作人字段。
 - `upsert_profile` 必须显式字段白名单实现（禁止 `jsonb_populate_record` 直写整行），否则可注入 `is_admin` 提权。
+
+**`find_by_wechat_subject(subject text)` 返回结构（v1.5 安全收敛，重建按此实现）**：
+
+```sql
+-- 原实现 RETURNS SETOF user_profiles（泄露整行含完整 phone，禁止）
+-- 新实现：只返回脱敏号与存在性，绝不暴露完整 phone
+CREATE OR REPLACE FUNCTION public.find_by_wechat_subject(subject text)
+RETURNS TABLE (wechat_subject text, masked_phone text, has_password boolean)
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF is_current_user_blacklisted() THEN
+    RAISE EXCEPTION '账号异常无法使用' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+    SELECT p.wechat_subject,
+           CASE WHEN p.phone IS NULL OR length(p.phone) < 7 THEN NULL
+                ELSE left(p.phone,3) || '****' || right(p.phone,4) END,
+           p.has_password
+    FROM user_profiles p
+    WHERE p.wechat_subject = subject AND NOT p.is_blacklisted;
+END $function$;
+```
+
+- 前端只用 `masked_phone` 作"是哪位老用户"的提示；完整手机号由用户自行补全后走 `sendOtp`，不经本函数下发。
+- `wechat_subject` 列本身是 UNIQUE，最多命中一行。
 
 ## D-4 关键查询
 
