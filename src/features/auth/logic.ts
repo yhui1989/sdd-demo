@@ -49,6 +49,17 @@ export function isReviewSubmitDisabled(reason: string): boolean {
 }
 
 /**
+ * 微信补全页提交按钮文案（T-038 UX 修复）。
+ * confirm 流=反查命中老用户，进页面即确定是已注册账号，文案恒为"确认登录"，
+ * 不得依赖 isExistingUser（该值初始为 null，要等发码后 SDK 回填，否则误显示"完成注册"）。
+ * bind 流=新微信号补全，才按 isExistingUser 区分"绑定并登录"（已注册手机号）/"完成注册"（新号）。
+ */
+export function wechatSubmitLabel(flow: 'bind' | 'confirm', isExisting: boolean): string {
+  if (flow === 'confirm') return '确认登录'
+  return isExisting ? '绑定并登录' : '完成注册'
+}
+
+/**
  * 注意：手机号脱敏由服务端 RPC list_users 完成（G5 复审结论 / plan §6）。
  * 前端不实现脱敏函数，页面只展示 RPC 返回的 phone_masked 字段，避免完整手机号下发。
  */
