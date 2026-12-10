@@ -30,13 +30,14 @@ if [ "$code" != "200" ]; then
 fi
 echo "✓ 仓库可达"
 
-# 收集要上传的文件（只排除 .git；本脚本也要进仓库，否则 clone 后无法再同步）
+# 收集要上传的文件（用 git ls-files：只列已跟踪文件，自动遵守 .gitignore，
+# 排除 node_modules/dist/test-results 等；本脚本自身也在跟踪列表内，clone 后可再同步）
+# 前提：待同步文件须先 git add + commit，否则不会出现在 ls-files 中
 # 传了文件路径参数则只同步这些文件，避免全量重跑产生大量无意义提交
 if [[ $# -gt 0 ]]; then
   files=$(printf '%s\n' "$@")
 else
-  files=$(cd "$ROOT" && find . -type f \
-    -not -path './.git/*' | sed 's|^\./||' | sort)
+  files=$(cd "$ROOT" && git ls-files | sort)
 fi
 
 for f in $files; do
